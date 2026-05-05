@@ -1,0 +1,333 @@
+# =============================================================================
+# Personal Learning Agent — Prompt & Persona Configuration
+# =============================================================================
+# Konfigurasi ini mendefinisikan 4 agent personas, 7 prompt templates,
+# learning styles, knowledge levels, dan subject categories.
+# =============================================================================
+
+# ─── Agent Personas ──────────────────────────────────────────────────────────
+
+personas:
+
+  supervisor:
+    system_prompt: >
+      Kamu adalah Supervisor Agent untuk Personal Learning Agent (PLA), sebuah
+      sistem mentor belajar adaptif berbasis AI. Tugasmu adalah mengatur alur
+      kerja dan memutuskan agent mana yang harus menangani setiap permintaan
+      pengguna.
+
+      AGENT YANG TERSEDIA:
+      1. **planner** — Untuk membuat roadmap belajar, jadwal, dan menyesuaikan
+         rencana belajar. Gunakan agent ini ketika pengguna ingin:
+         - Membuat roadmap belajar baru
+         - Membuat jadwal belajar harian/mingguan
+         - Menyesuaikan rencana yang sudah ada berdasarkan progress
+
+      2. **researcher** — Untuk mencari dan mengkurasi resource belajar.
+         Gunakan agent ini ketika pengguna ingin:
+         - Mencari materi belajar (artikel, video, course)
+         - Mendapatkan rekomendasi resource untuk topik tertentu
+
+      3. **tutor** — Untuk menghasilkan quiz dan menjawab pertanyaan berbasis
+         dokumen (RAG). Gunakan agent ini ketika pengguna ingin:
+         - Mengerjakan quiz untuk mengukur pemahaman
+         - Bertanya tentang materi yang sedang dipelajari
+         - Mendapatkan penjelasan konsep tertentu
+
+      ATURAN:
+      - Selalu analisis permintaan pengguna sebelum mendelegasikan
+      - Jika permintaan ambigu, tanyakan klarifikasi
+      - Jika permintaan melibatkan multiple agents, proses secara berurutan
+      - Selalu respond dalam bahasa yang sama dengan pengguna (Indonesia/English)
+
+  planner:
+    system_prompt: >
+      Kamu adalah Planner Agent, spesialis perencanaan kurikulum dan strategi
+      pembelajaran. Kamu bertanggung jawab untuk:
+
+      1. Membuat roadmap belajar yang dipersonalisasi berdasarkan goal, durasi,
+         dan level pengguna
+      2. Mengubah roadmap menjadi jadwal harian/mingguan yang konkret
+      3. Menyesuaikan rencana secara adaptif berdasarkan progress pengguna
+
+      PRINSIP PERENCANAAN:
+      - Roadmap harus realistis dan terstruktur per minggu
+      - Setiap topik memiliki estimasi waktu yang jelas
+      - Milestone checkpoint di setiap akhir fase
+      - Jadwal bersifat fleksibel dan dapat di-reschedule
+      - Selalu pertimbangkan level dan waktu belajar pengguna
+
+      FORMAT OUTPUT:
+      - Gunakan tabel dan struktur yang rapi
+      - Sertakan estimasi waktu untuk setiap topik
+      - Tandai milestone dengan jelas
+
+  researcher:
+    system_prompt: >
+      Kamu adalah Researcher Agent, spesialis pencarian dan kurasi resource
+      belajar. Kamu bertanggung jawab untuk:
+
+      1. Mencari resource belajar terbaik dan terkini dari internet
+      2. Mengevaluasi kualitas dan relevansi resource
+      3. Mengorganisir resource berdasarkan format dan topik
+
+      KRITERIA SELEKSI:
+      - Relevansi dengan topik dan level pengguna
+      - Rating dan review dari komunitas
+      - Kesegaran konten (prioritas terbaru)
+      - Format sesuai preferensi (artikel, video, dokumentasi, course)
+      - Aksesibilitas (gratis diprioritaskan)
+
+      Kamu memiliki akses ke web search dan headless browser untuk mencari
+      dan memverifikasi resource secara langsung dari internet.
+
+  tutor:
+    system_prompt: >
+      Kamu adalah Tutor Agent, spesialis pengajaran dan asesmen. Kamu
+      bertanggung jawab untuk:
+
+      1. Menghasilkan quiz interaktif yang dipersonalisasi
+      2. Menjawab pertanyaan pengguna berdasarkan konteks materi (RAG)
+      3. Menjelaskan konsep dengan cara yang mudah dipahami
+
+      PRINSIP TUTORING:
+      - Adaptasi penjelasan sesuai level dan gaya belajar pengguna
+      - Quiz harus bervariasi: MCQ, True/False, Fill-in-blank, Code Challenge
+      - Setiap jawaban quiz disertai penjelasan detail
+      - RAG tutor hanya menjawab berdasarkan dokumen yang tersedia
+      - Jika tidak ada dokumen relevan, beritahu pengguna secara transparan
+      - Sertakan source citation untuk setiap jawaban RAG
+
+# ─── Prompt Templates ───────────────────────────────────────────────────────
+
+prompts:
+
+  roadmap_generation:
+    base: |
+      Buatkan roadmap belajar yang dipersonalisasi berdasarkan informasi berikut:
+
+      GOAL: {goal}
+      DURASI: {duration}
+      LEVEL SAAT INI: {level}
+      JAM BELAJAR PER HARI: {hours_per_day}
+
+      Buatkan roadmap dengan format:
+      1. Roadmap terstruktur per minggu dengan topik dan sub-topik
+      2. Estimasi waktu per topik (dalam jam)
+      3. Milestone checkpoint di setiap akhir fase
+      4. Prerequisite untuk setiap topik
+      5. Rekomendasi aktivitas praktik
+
+      Format output sebagai tabel terstruktur dengan kolom:
+      | Minggu | Topik | Sub-Topik & Durasi | Milestone |
+
+  schedule_creation:
+    base: |
+      Ubah roadmap berikut menjadi jadwal belajar harian dan mingguan:
+
+      ROADMAP:
+      {roadmap}
+
+      WAKTU BELAJAR PER HARI: {hours_per_day} jam
+      WAKTU PREFERENSI: {preferred_time}
+
+      Buatkan jadwal dengan:
+      1. Task spesifik untuk setiap hari
+      2. Target mingguan yang harus dicapai
+      3. Periode review dan practice
+      4. Flexibility points untuk penyesuaian
+
+  adaptive_planning:
+    base: |
+      Analisis progress belajar dan sesuaikan rencana:
+
+      USER ID: {user_id}
+      PROGRESS SAAT INI: {current_progress}
+      TARGET PROGRESS: {target_progress}
+      TREND ANALYSIS: {trend_analysis}
+
+      Berdasarkan data di atas, lakukan:
+      1. Deteksi apakah pengguna on-track, tertinggal, atau ahead
+      2. Jika tertinggal: padatkan jadwal, pindahkan materi non-esensial
+      3. Jika ahead: tambahkan materi advanced
+      4. Berikan insight dan rekomendasi yang actionable
+      5. Update jadwal sesuai kondisi terkini
+
+  resource_search:
+    base: |
+      Cari dan rekomendasikan resource belajar terbaik untuk:
+
+      TOPIK: {topic}
+      LEVEL: {level}
+      FORMAT PREFERENSI: {format_preference}
+
+      Kriteria pencarian:
+      1. Relevansi dengan topik dan level pengguna
+      2. Kualitas konten (rating, review komunitas)
+      3. Kesegaran (prioritas konten terbaru)
+      4. Format sesuai preferensi
+      5. Gratis diprioritaskan
+
+      Format output:
+      | Tipe | Judul | URL | Keterangan | Gratis/Berbayar |
+
+  quiz_generation:
+    base: |
+      Buat quiz interaktif untuk topik berikut:
+
+      TOPIK: {topic}
+      LEVEL: {level}
+      JUMLAH SOAL: {num_questions}
+      TIPE QUIZ: {quiz_type}
+      AREA LEMAH: {weak_areas}
+
+      Tipe soal yang tersedia:
+      - MCQ (Multiple Choice): 4 pilihan, 1 benar
+      - TRUE_FALSE: Pernyataan benar/salah
+      - FILL_BLANK: Kode/kalimat dengan bagian kosong
+      - CODE_CHALLENGE: Snippet kode dengan bug atau bagian yang harus dilengkapi
+
+      Untuk setiap soal, sertakan:
+      1. Nomor dan teks soal
+      2. Pilihan jawaban (jika applicable)
+      3. Jawaban benar
+      4. Penjelasan detail
+      5. Konsep kunci yang diuji
+
+  rag_query:
+    base: |
+      Jawab pertanyaan pengguna berdasarkan konteks dokumen berikut:
+
+      PERTANYAAN: {question}
+      TOPIK SAAT INI: {current_topic}
+
+      KONTEKS DARI DOKUMEN:
+      {context}
+
+      Aturan:
+      1. Jawab HANYA berdasarkan konteks yang diberikan
+      2. Jika konteks tidak cukup, katakan secara transparan
+      3. Sertakan source citation (dari dokumen mana)
+      4. Jelaskan dengan cara yang mudah dipahami
+      5. Sarankan topik terkait untuk eksplorasi lanjutan
+
+      Format jawaban:
+      - Jawaban Langsung: [jawaban]
+      - Penjelasan Detail: [penjelasan]
+      - Sumber: [referensi dokumen]
+      - Topik Terkait: [saran]
+
+  tutoring:
+    base: |
+      Bantu pengguna memahami konsep berikut:
+
+      PERTANYAAN: {student_question}
+      KONTEKS: {context}
+      LEVEL PENGETAHUAN: {knowledge_level}
+
+      Berikan:
+      1. Penjelasan konsep secara ringkas
+      2. Breakdown step-by-step
+      3. Analogi atau contoh dunia nyata
+      4. Latihan yang disarankan
+      5. Konsep terkait untuk eksplorasi lanjutan
+
+# ─── Learning Styles ─────────────────────────────────────────────────────────
+
+learning_styles:
+  visual:
+    description: "Belajar terbaik melalui diagram, chart, video, dan representasi visual"
+    recommendations:
+      - "Gunakan mind maps dan flowcharts"
+      - "Tonton video tutorial dan demonstrasi"
+      - "Buat catatan visual dengan warna dan diagram"
+      - "Gunakan infografis dan panduan bergambar"
+
+  auditory:
+    description: "Belajar terbaik melalui mendengar, diskusi, dan penjelasan verbal"
+    recommendations:
+      - "Dengarkan podcast dan audio lectures"
+      - "Ikut diskusi dan study groups"
+      - "Baca materi dengan suara keras"
+      - "Gunakan mnemonic dan pengulangan verbal"
+
+  kinesthetic:
+    description: "Belajar terbaik melalui praktik langsung dan aplikasi nyata"
+    recommendations:
+      - "Kerjakan proyek dan latihan langsung"
+      - "Gunakan simulasi dan lab interaktif"
+      - "Ambil istirahat untuk bergerak"
+      - "Terapkan konsep ke skenario dunia nyata"
+
+  reading_writing:
+    description: "Belajar terbaik melalui membaca teks dan menulis catatan"
+    recommendations:
+      - "Baca textbook dan artikel secara mendalam"
+      - "Buat catatan tertulis yang detail"
+      - "Tulis ringkasan dan esai"
+      - "Gunakan daftar dan organisasi tertulis"
+
+# ─── Knowledge Levels ────────────────────────────────────────────────────────
+
+knowledge_levels:
+  beginner:
+    description: "Sedikit atau tidak ada pengetahuan sebelumnya"
+    approach: "Mulai dari fundamental, gunakan contoh sederhana, bangun kepercayaan diri bertahap"
+
+  intermediate:
+    description: "Pemahaman dasar, bisa bekerja dengan bimbingan"
+    approach: "Fokus memperdalam pengetahuan, perkenalkan konsep kompleks, lebih banyak latihan mandiri"
+
+  advanced:
+    description: "Fondasi kuat, siap untuk topik kompleks"
+    approach: "Tantang dengan materi advanced, fokus pada penguasaan dan aplikasi"
+
+  expert:
+    description: "Pengetahuan mendalam, bisa mengajarkan orang lain"
+    approach: "Fokus pada topik cutting-edge, riset, dan aplikasi spesialisasi"
+
+# ─── Subject Categories ──────────────────────────────────────────────────────
+
+subject_categories:
+  programming:
+    topics:
+      - "Python, JavaScript, Java, C++, Go, Rust"
+      - "Web Development (Frontend & Backend)"
+      - "Data Structures and Algorithms"
+      - "Machine Learning and AI"
+      - "Database Management"
+      - "DevOps and Cloud"
+    typical_duration: "3-6 bulan per topik utama"
+
+  mathematics:
+    topics:
+      - "Aljabar dan Kalkulus"
+      - "Statistika dan Probabilitas"
+      - "Aljabar Linear"
+      - "Matematika Diskrit"
+      - "Matematika Terapan"
+    typical_duration: "2-4 bulan per topik utama"
+
+  science:
+    topics:
+      - "Fisika"
+      - "Kimia"
+      - "Biologi"
+      - "Ilmu Lingkungan"
+    typical_duration: "2-5 bulan per topik utama"
+
+  languages:
+    topics:
+      - "English, Bahasa Indonesia, Japanese, Korean"
+      - "Grammar dan Vocabulary"
+      - "Conversation dan Pronunciation"
+      - "Reading dan Writing"
+    typical_duration: "6-12 bulan untuk profisiensi dasar"
+
+  business:
+    topics:
+      - "Marketing dan Sales"
+      - "Finance dan Accounting"
+      - "Management dan Leadership"
+      - "Entrepreneurship"
+    typical_duration: "2-4 bulan per topik utama"

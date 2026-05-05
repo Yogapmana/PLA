@@ -1,0 +1,17 @@
+[project]
+name = "personal-learning-agent"
+version = "2.0.0"
+description = "AI-powered adaptive learning mentor with multi-agent system"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
